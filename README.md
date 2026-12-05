@@ -139,6 +139,28 @@ pytest
 
 Las pruebas usan el backend `offscreen` de Qt, por lo que no abren ventanas.
 
+## Diagramas de arquitectura con Archify
+
+El repositorio incluye la skill de proyecto `archify` en
+`.agents/skills/archify`. Codex la detecta desde el proyecto y puede generar
+diagramas validados de arquitectura, flujos de trabajo, secuencias, flujo de
+datos y ciclos de vida. Requiere Node.js 18 o superior.
+
+Para comprobar la instalacion:
+
+```bash
+node .agents/skills/archify/bin/archify.mjs doctor
+```
+
+Ejemplo de solicitud para Codex:
+
+```text
+Usa archify para crear un diagrama de alto nivel del flujo de conciliacion de Hermes.
+```
+
+La skill queda disponible al iniciar una nueva conversacion o turno de Codex
+desde este repositorio.
+
 ## Parser de materiales
 
 El servicio puede procesar una descripcion individual:
