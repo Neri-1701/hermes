@@ -19,7 +19,7 @@ La aplicacion conserva las funciones de carga y configuracion del Sprint 1:
 - Interfaz base para usuarios no tecnicos.
 - Documentacion inicial del marco Scrum.
 
-Hermes 0.4.0 tambien incluye:
+Hermes tambien incluye:
 
 - Normalizacion controlada sin destruir el texto original.
 - Localización de 36 familias, con reglas de asignación en 17 y revisión en 19.

@@ -1,4 +1,4 @@
-"""Public orchestration service for Hermes 0.4.0 material parsing."""
+"""Public orchestration service for Hermes material parsing."""
 
 from __future__ import annotations
 
