@@ -6,6 +6,17 @@ Consulta la [validación del catálogo SAP](docs/validacion-sap.md) para reprodu
 el cruce y conocer los límites de la asignación automática.
 Para correrlo o adaptarlo a otro proyecto, consulta la [guía de ejecución](docs/GUIA_EJECUCION.md).
 
+## Distribución portátil
+
+Ejecuta `python scripts/build_portable.py` para generar el motor y la skill en dist. Los dos ZIP tienen el mismo contenido. Extrae uno en un directorio vacío y ejecuta `python run.py selftest` desde hermes-argos. El escritorio mantiene su instalación habitual.
+
+- [CLI y dependencias](portable/README.md)
+- [Contrato de ARGOS y Athena](portable/references/contract.md) y [ejemplo de Apps Script](portable/examples/argos.js). Usa la copia del ZIP para sustituir la versión automáticamente.
+- [Instalación por agente y protocolo para Gemini](portable/references/agents.md)
+- [Pruebas, comparación y limitaciones](docs/portable-qa.md)
+- [Calificación de familias sujetas a revisión](docs/review-families.md)
+- [Historial de versiones](CHANGELOG.md)
+
 ## Alcance actual
 
 La aplicacion conserva las funciones de carga y configuracion del Sprint 1:
