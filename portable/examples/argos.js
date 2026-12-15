@@ -29,7 +29,7 @@ function validateArgos(m) {
 function buildArgos(toolId, trustedSha, csvIds, cutoff, contracts, folderId) {
   const tool = DriveApp.getFileById(toolId).getBlob();
   assertHermes(shaHermes(tool) === trustedSha, "Untrusted engine");
-  tool.setName("tools/Hermes_Portable_" + hermesVersion + ".zip");
+  const packagedTool = tool.setName("tools/Hermes_Portable_" + hermesVersion + ".zip");
   const m = {schema:"argos/1.0", source:"ARGOS", cutoff, contracts,
              warnings:[], missing:[], files:{}};
   const blobs = csvIds.map(id => {
@@ -41,7 +41,7 @@ function buildArgos(toolId, trustedSha, csvIds, cutoff, contracts, folderId) {
     return blob;
   });
   validateArgos(m);
-  blobs.push(Utilities.newBlob(JSON.stringify(m),"application/json","manifest.json"), tool);
+  blobs.push(Utilities.newBlob(JSON.stringify(m),"application/json","manifest.json"), packagedTool);
   const zip = Utilities.zip(blobs,"ARGOS_Export_IA.zip");
   const folder = DriveApp.getFolderById(folderId);
   return {fileId:folder.createFile(zip).getId(), manifest:m};

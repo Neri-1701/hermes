@@ -241,6 +241,10 @@ try {previewHermes(m,r);} catch(e){blocked=true;}
 if(!blocked)throw Error('confirmation');
 """
         )
+        mock = (skill / "examples/argos.js").read_text() + (
+            ROOT / "tests/drive_mock.js"
+        ).read_text()
+        subprocess.run(["node", "-e", mock], cwd=tmp_path, check=True)
         subprocess.run(["node", "-e", js, json.dumps(m)], cwd=tmp_path, check=True)
     (skill / "README.md").write_text("tampered")
     run("verify", ok=False)
