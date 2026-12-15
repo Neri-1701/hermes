@@ -269,20 +269,52 @@ def test_inert_text(data, tmp_path):
 
 
 def test_conflicting_catalog_cannot_supply(data):
-    edit(data,"05","TEXTO BREVE DE MATERIAL",'ESPARRAGO ASTM A193/A193M GRADO B7, DE 3/4" DE DIAMETRO NOMINAL X 8" DE LONGITUD')
-    r=calc(data)
+    edit(
+        data,
+        "05",
+        "TEXTO BREVE DE MATERIAL",
+        'ESPARRAGO ASTM A193/A193M GRADO B7, DE 3/4" DE DIAMETRO NOMINAL X 8" DE LONGITUD',
+    )
+    r = calc(data)
     assert not any(d["full"] for d in r["demand"])
     assert all(d["block"] for d in r["demand"])
 
 
 def test_project_stock_requires_release(data):
-    edit(data,"05","ALMACÉN","PROY")
-    r=calc(data)
-    assert all(m["requires_pep_release"] for m in r["movements"] if m["mat"]=="X")
-    assert all(d["small"]==0 for d in r["demand"])
+    edit(data, "05", "ALMACÉN", "PROY")
+    r = calc(data)
+    assert all(m["requires_pep_release"] for m in r["movements"] if m["mat"] == "X")
+    assert all(d["small"] == 0 for d in r["demand"])
 
 
 def test_review_family_stays_blocked(data):
-    edit(data,"04","DATA_DESCRIPCIONMATERIAL",'VALVULA DE COMPUERTA DE 3/4" EXTREMOS ROSCADOS, CLASE 800, ASTM A105, TRIM 8')
-    r=calc(data)
+    edit(
+        data,
+        "04",
+        "DATA_DESCRIPCIONMATERIAL",
+        'VALVULA DE COMPUERTA DE 3/4" EXTREMOS ROSCADOS, CLASE 800, ASTM A105, TRIM 8',
+    )
+    r = calc(data)
     assert r["demand"][0]["block"] and not r["demand"][0]["full"]
+
+
+def test_shadow_never_changes_policies():
+    evaluate = runpy.run_path(str(ROOT / "scripts/evaluate_families.py"))["evaluate"]
+    before = POLICIES.copy()
+    rows = [
+        dict(
+            id=str(i),
+            family="VALVULAS",
+            label=label,
+            request="VALVULA",
+            stock="VALVULA",
+            unit="PZA",
+            stock_unit="PZA",
+            variation="missing trim",
+        )
+        for i, label in enumerate(["positive", "negative", "ambiguous"])
+    ]
+    result = evaluate(rows)["VALVULAS"]
+    assert result["total"] == 3 and result["fn"] == 1 and result["ambiguous"] == 1
+    assert result["precision"] is None and result["recall"] == 0
+    assert before == POLICIES

@@ -285,6 +285,33 @@ def coverage(frames, months, *, contracts=None, strict=True, log=lambda *args: N
         raise ValueError("No active material demand in period")
     mats = set(inv._MAT)
     pairs = set(zip(inv._MAT, inv["UNIDAD MEDIDA BASE"].map(unit)))
+    evidence = defaultdict(set)
+    if strict:
+        for r in stock.values():
+            evidence[r["mat"]].add(r["desc"])
+        for r in L:
+            if r["method"] != "Cancelada":
+                evidence[r["mat"]].add(r["desc"])
+        for m, t in zip(Q._MAT, Q.DATA_DESCRIPCIONMATERIAL):
+            evidence[m].add(t)
+
+    @lru_cache(None)
+    def compatible(mat, text, um):
+        if not strict or not mat:
+            return True
+        for other in sorted(evidence[mat]):
+            target = parse(other)
+            if target.family.value == "UNKNOWN" or service_match._blocking_warnings(
+                target
+            ):
+                return False
+            candidate = service_match._candidate(
+                parse(text), _InventoryRecord(0, mat, other, 0, 0, target, um), um
+            )
+            if not candidate or not candidate.exact:
+                return False
+        return True
+
     for n, d in enumerate(lines, 1):
         d.update(meta[d["key"]])
         d["id"] = f"R{n:04}"
@@ -308,6 +335,8 @@ def coverage(frames, months, *, contracts=None, strict=True, log=lambda *args: N
         )
         if strict and (not self_match or not self_match.exact or d["multi"]):
             d["block"] = "Validar descripcion"
+        elif not compatible(d["mat"], d["desc"], d["um"]):
+            d["block"] = "Conflicto o evidencia insuficiente para SAP"
         elif not d["mat"]:
             d["block"] = "Sin código SAP"
         elif d["um"] == "PZA" and abs(round(d["qty"]) - d["qty"]) > 1e-8:
@@ -340,6 +369,8 @@ def coverage(frames, months, *, contracts=None, strict=True, log=lambda *args: N
             continue
         for m, target in byanchor[_index_key(p)]:
             if m == d["mat"] or (m, d["um"]) not in pairs:
+                continue
+            if not compatible(m, target.raw_description, d["um"]):
                 continue
             candidate = service_match._candidate(
                 p,
@@ -530,7 +561,7 @@ def coverage(frames, months, *, contracts=None, strict=True, log=lambda *args: N
     released, _ = simulate(pool, protect=False, complete=True)
     small, _ = simulate(basic, complete=True)
     wide, _ = simulate(pool + ["RESG", "PCCA", "PMCA", "CONS"], complete=True)
-    whole, other_moves = simulate(pool)
+    whole, _ = simulate(pool)
     full, moves = simulate(pool, True, complete=True)
     for d in lines:
         rid = d["id"]
@@ -555,8 +586,8 @@ def coverage(frames, months, *, contracts=None, strict=True, log=lambda *args: N
         d["smallok"] = int(d["small"] == d["qty"])
         d["wideok"] = int(d["wide"] == d["qty"])
         d["altok"] = int(d["alt"] == d["left"])
-    D = dump("demand", lines)
-    W = dump("movements", moves)
-    S = dump("stock", stock.values())
+    dump("demand", lines)
+    dump("movements", moves)
+    dump("stock", stock.values())
 
     return tables, a, meta, qkeys, descmap, parse, stock, join

@@ -105,7 +105,7 @@ def simulate(frames, manifest, months):
     available = set(frames[0].MES_PROGRAMA.str[:7])
     require(not months or set(months) <= available, "Period outside program")
     selected = sorted(set(months or available))
-    tables, program, meta, _, descriptions, *_ = coverage(
+    tables, program, meta, _, descriptions, parse, *_ = coverage(
         frames, {m: m for m in selected}, contracts=manifest.get("contracts")
     )
     data = {name: records(frame) for name, frame in tables.items()}
@@ -148,6 +148,7 @@ def simulate(frames, manifest, months):
                 period=period,
                 items=len(rows),
                 complete=sum(r["ok"] for r in rows),
+                free_complete=sum(r["smallok"] for r in rows),
                 partial=sum(r["partial"] for r in rows),
             )
         )
@@ -167,6 +168,7 @@ def simulate(frames, manifest, months):
     data["reassignments"] = []
     reserved = Counter()
     for move in data["movements"]:
+        move["requires_pep_release"] = move["wh"] == "PROY"
         move["status"] = "calculated"
         if move["id"] in by_id:
             d = by_id[move["id"]]
@@ -179,6 +181,11 @@ def simulate(frames, manifest, months):
         elif move["stage"] == "Reasignación SAP":
             move["status"] = "pending_authorization"
             data["reassignments"].append(move)
+        for key, text in [
+            ("requested_attributes", move.get("requirement", "")),
+            ("stock_attributes", move.get("catalog", move["desc"])),
+        ]:
+            move[key] = parse(text).attributes if text else {}
     for lot in data["stock"]:
         lot["scenario_remaining"] = round(lot["remaining"] - reserved[lot["line"]], 9)
     data["audit"] = audit(data)

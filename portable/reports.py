@@ -88,6 +88,9 @@ def review(path, result):
             r["used"],
             r["um"],
             r["status"],
+            "Liberar PEP" if r["requires_pep_release"] else "",
+            json.dumps(r["requested_attributes"], ensure_ascii=False),
+            json.dumps(r["stock_attributes"], ensure_ascii=False),
         ]
         rows.append(
             "<tr>"
@@ -107,7 +110,7 @@ def review(path, result):
 <table><thead><tr>"""
         + "".join(
             "<th>" + h + "</th>"
-            for h in "ID Folio Barco Etapa Requerimiento SAP Descripción Almacén Lote Cantidad UM Estado Dictamen".split()
+            for h in "ID Folio Barco Etapa Requerimiento SAP Descripción Almacén Lote Cantidad UM Estado PEP Solicitado Disponible Dictamen".split()
         )
         + """</tr></thead><tbody>"""
         + "".join(rows)
@@ -117,6 +120,7 @@ document.getElementById('save').onclick=()=>{
  const rows=Array.from(document.querySelectorAll('tbody tr'),(tr,index)=>({
  index,id:tr.cells[0].textContent,sap:tr.cells[5].textContent,
  opinion:tr.querySelector('select').value,note:tr.querySelector('input').value}));
+ if(rows.some(r=>r.opinion==='Rechazar'&&!r.note.trim())){alert('Documente el motivo del rechazo');return;}
  const a=document.createElement('a');
  const draft={run:'"""
         + result["run_id"]
@@ -167,12 +171,13 @@ def export(out, result):
         f"{len(result['near'])} listas a una partida del cierre. {len(result['unquantified'])} sin demanda procesable.",
         f"{len(result['reassignments'])} movimientos de reasignacion sujetos a autorizacion.",
         f"{len(result['substitutes'])} sustituciones pendientes de ingenieria, excluidas de la cobertura.",
+        "PROY requiere liberar PEP. El escenario libre usa solo SOBR y DISP.",
         "Ningun movimiento confirmado. Ver detail.xlsx y audit.json.",
         "",
     ]
     for r in result["summary"]:
         lines.append(
-            "{ship} | {period} | {complete}/{items} completas | {partial} parciales".format(
+            "{ship} | {period} | {complete}/{items} completas | {partial} parciales | {free_complete} completas con saldo libre".format(
                 **r
             )
         )
