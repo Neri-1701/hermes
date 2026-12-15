@@ -1,0 +1,25 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "type":"object",
+  "required":["schema","version","run_id","timestamp","parameters","hashes","confirmed","source","cutoff","warnings","missing","sources"],
+  "properties":{
+    "schema":{"const":"athena/1.0"},
+    "version":{"type":"string","pattern":"^[0-9]+[.][0-9]+[.][0-9]+$"},
+    "run_id":{"type":"string","pattern":"^[a-f0-9]{32}$"},
+    "timestamp":{"type":"string","format":"date-time"},
+    "parameters":{"type":"object","required":["command"]},
+    "hashes":{"type":"object","additionalProperties":{"type":"string","pattern":"^[a-f0-9]{64}$"}},
+    "confirmed":{"type":"array","maxItems":0},
+    "source":{"type":"string"},
+    "cutoff":{"type":["string","null"],"format":"date"},
+    "warnings":{"type":"array","items":{"type":"string"}},
+    "missing":{"type":"array","items":{"type":"string"}},
+    "sources":{"type":"object"},
+    "demand":{"type":"array","items":{"type":"object","required":["item_id","activity_ids","mat","um","qty","full","left","alt","block","warnings","ship","date"],
+      "properties":{"item_id":{"type":"string","pattern":"^[a-f0-9]{64}$"},"activity_ids":{"type":"array","minItems":1,"items":{"type":"string"}},"mat":{"type":"string"},"um":{"type":"string","minLength":1},"qty":{"type":"number","exclusiveMinimum":0},"full":{"type":"number","minimum":0},"left":{"type":"number","minimum":0},"alt":{"type":"number","minimum":0}}}},
+    "substitutes":{"type":"array","items":{"type":"object","required":["status"],"properties":{"status":{"const":"pending_engineering"}}}},
+    "reassignments":{"type":"array","items":{"type":"object","required":["status"],"properties":{"status":{"const":"pending_authorization"}}}}
+  },
+  "if":{"properties":{"parameters":{"properties":{"command":{"const":"simulate"}}}}},
+  "then":{"required":["summary","stock","demand","movements","audit","reassignments","substitutes","shortages","near"]}
+}

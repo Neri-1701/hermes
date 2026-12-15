@@ -156,6 +156,8 @@ def coverage(frames, months, *, contracts=None, strict=True, log=lambda *args: N
     shipcto.update(contracts or {})
     tax = defaultdict(set)
     for r in active.itertuples():
+        if r.EMBARCACION not in shipcto:
+            raise ValueError("Missing manifest contract for " + r.EMBARCACION)
         tax[shipcto[r.EMBARCACION], norm(r.TAXONOMIA), r.TIPO].add(r.key)
     qcodes = {(d["key"], d["mat"], d["um"]) for d in lines}
     L = []
@@ -279,6 +281,8 @@ def coverage(frames, months, *, contracts=None, strict=True, log=lambda *args: N
     service_match = ReconciliationService()
     parser = MaterialParser()
     parse = lru_cache(None)(parser.parse_description)
+    if not lines:
+        raise ValueError("No active material demand in period")
     mats = set(inv._MAT)
     pairs = set(zip(inv._MAT, inv["UNIDAD MEDIDA BASE"].map(unit)))
     for n, d in enumerate(lines, 1):
@@ -294,7 +298,15 @@ def coverage(frames, months, *, contracts=None, strict=True, log=lambda *args: N
         d["family"] = p.family.value
         d["warnings"] = join(p.warnings)
         d["block"] = ""
-        if strict and (service_match._blocking_warnings(p) or d["multi"]):
+        # Identical SAP codes do not override engineering holds or incompatible units.
+        self_match = (
+            service_match._candidate(
+                p, _InventoryRecord(0, d["mat"], d["desc"], 0, 0, p, d["um"]), d["um"]
+            )
+            if strict
+            else None
+        )
+        if strict and (not self_match or not self_match.exact or d["multi"]):
             d["block"] = "Validar descripcion"
         elif not d["mat"]:
             d["block"] = "Sin código SAP"
@@ -495,13 +507,16 @@ def coverage(frames, months, *, contracts=None, strict=True, log=lambda *args: N
         for m in moves:
             check[m["id"]] += m["used"]
             usage[m["line"]] += m["used"]
-            assert stock[m["line"]]["um"] == m["um"]
-        assert all(
+            if stock[m["line"]]["um"] != m["um"]:
+                raise ValueError("Invalid unit")
+        if not all(
             abs(usage[n] + balance[n] - r["qty"]) < 1e-6 for n, r in stock.items()
-        )
-        assert all(
+        ):
+            raise ValueError("Stock conservation")
+        if not all(
             abs(check[d["id"]] + pending[d["id"]] - d["qty"]) < 1e-6 for d in demands
-        )
+        ):
+            raise ValueError("Demand conservation")
         log(
             order,
             sum(assigned[d["id"]] == d["qty"] for d in lines),

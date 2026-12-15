@@ -1,0 +1,13 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "type":"object","required":["schema","source","cutoff","files","warnings","missing"],
+  "properties":{
+    "schema":{"const":"argos/1.0"},
+    "source":{"type":"string","minLength":1},
+    "cutoff":{"type":"string","format":"date","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "contracts":{"type":"object","additionalProperties":{"type":"string","minLength":1}},
+    "files":{"type":"object","minProperties":5,"additionalProperties":{"type":"string","pattern":"^[a-f0-9]{64}$"}},
+    "warnings":{"type":"array","items":{"type":"string"}},
+    "missing":{"type":"array","items":{"type":"string"}}
+  }
+}
