@@ -1,0 +1,11 @@
+---
+name: hermes-material-family
+description: Incorpora o corrige una familia de materiales en Hermes desde descripciones de ingeniería y SAP. Úsala para definir atributos críticos, extraer medidas, ajustar equivalencias y probar el descuento seguro.
+---
+
+1. Parte de pares reales de `data/fixtures`. Cruza la descripción larga de inventario con la descripción del material solicitado. Consulta también la descripción corta para investigar inconsistencias. Evita mezclar medidas de dos textos. Distingue material suelto, conjunto por plano y actividad.
+2. Escribe primero pruebas para un par compatible, uno con una diferencia excluyente y otro incompleto. En el corte local añade casos a `tests/test_sap_workbooks.py` con el código SAP y las dos filas de Excel. El ensayo aísla una unidad de cada lado. Cubre evidencia original, búsqueda sin reserva y conciliación con agotamiento de stock.
+3. En `src/hermes/domain/materials.py` declara la familia. Para el catálogo ampliado añade una `Policy` en `src/hermes/services/material_parsing/catalog.py`. El prefijo opera sobre texto normalizado. El ancla debe ser comparable en ambos lados e indexable. Define unidad y campos imprescindibles. Activa `review=True` si faltan discriminadores fiables. La asignación exige que todos los atributos extraídos estén verificados, salvo condiciones adicionales expresamente aceptadas.
+4. En `extractors/catalog_items.py` usa `Fields` para registrar valores con evidencia sobre el texto original. Agrega requisitos condicionales por subtipo. Separa diámetro, longitud, rango, derivación y pared. Valida cada pared con `ThicknessResolver`. No ordenes extremos de una reducción ni interpretes el decimal entre paréntesis como segunda dimensión. Mantén aparte las cinco familias con extractores propios y revisa sus reglas en `ReconciliationService`.
+5. Comprueba diferencias de grado, acabado, norma, servicio NACE, clase, extremos y unidad en ambos sentidos. Una discrepancia conocida excluye el candidato. La ausencia de un dato necesario impide descontar. No uses un puntaje alto para autorizar una asignación.
+6. Ejecuta `hermes-audit-sap` antes y después del cambio. Detente cuando pasen la batería y los pares verificados, los saldos sean consistentes y los casos sin evidencia estén identificados para revisión. Documenta qué se puede asignar y qué requiere validación.

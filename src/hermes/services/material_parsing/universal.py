@@ -15,21 +15,21 @@ NUM_PATTERN = (
     r"(?:\d+\s*-\s*\d+/\d+|\d+\s+\d+/\d+|\d+/\d+|\d+(?:\.\d+)?)"
 )
 
-CLASS_VALUES = "150|300|400|600|800|900|1500|2500|3000|6000"
+CLASS_VALUES = "150|300|400|600|800|900|1500|2500|3000|6000|9000"
 CLASS_PATTERN = re.compile(
     rf"\b(?:CLASE|CLASS)\s*:?\s*(?P<label>{CLASS_VALUES})\b"
-    rf"|\b(?P<pounds>{CLASS_VALUES})\s*(?:LIBRAS|LB)\b"
+    rf"|\b(?P<pounds>{CLASS_VALUES})\s*(?:LIBRAS|LBS?)\b"
 )
 COMPOSITE_SCHEDULE_PATTERN = re.compile(
     r"\bCEDULA\s*\((?P<alias>[^,\)]*?)\s*,\s*0*(?P<num>[0-9]+)\)"
 )
 SIMPLE_SCHEDULE_PATTERN = re.compile(
-    r"\b(?:CEDULA|SCHEDULE|SCH)\s*:?\s*"
+    r"\b(?:CED(?:ULA)?|SCHEDULE|SCH)[. :\-]*"
     r"(?P<value>0*[0-9]+S?|STD|XS|XXS)\b"
 )
 THICKNESS_PATTERN = re.compile(
     rf"(?:\bDE\s+|\bCON\s+ESPESOR\s+DE\s+)?"
-    rf"(?P<value>{NUM_PATTERN})\s*\"\s*(?:DE\s+)?ESPESOR\b"
+    rf"(?P<value>{NUM_PATTERN})\s*\"\s*(?:\([\d., ]+MM\)\s*)?(?:DE\s+)?ESPESOR\b"
 )
 PREFIX_THICKNESS_PATTERN = re.compile(
     rf"\bESPESOR\s+DE\s+(?P<value>{NUM_PATTERN})\s*\""
@@ -37,14 +37,14 @@ PREFIX_THICKNESS_PATTERN = re.compile(
 
 MATERIAL_PATTERNS = (
     ("ACERO INOXIDABLE", re.compile(r"\bACERO\s+INOXIDABLE\b")),
-    ("ACERO AL CARBONO", re.compile(r"\bACERO\s+AL\s+CARBONO\b")),
+    ("ACERO AL CARBONO", re.compile(r"\bACERO\s+AL\s+CARBON(?:O{1,2}|OSO)?\b")),
     ("ALEACION DE ACERO", re.compile(r"\bALEACION\s+DE\s+ACERO\b")),
     ("BRONCE", re.compile(r"\bBRONCE\b")),
     ("COBRE", re.compile(r"\bCOBRE\b")),
 )
 ASTM_PATTERN = re.compile(
-    r"\bASTM\s+[A-Z]\d+(?:/[A-Z]\d+[A-Z]?)?"
-    r"(?:\s+GRADO\s+[A-Z0-9-]+)?\b"
+    r"\bASTM[ :\-]*(?P<letter>[A-Z])[ \-]*(?P<number>\d+)(?P<metric>/[A-Z]\d+M?)?"
+    r"(?:[, ]+(?:\([- ]*\),? )?GR(?:ADO)?[. :\-]+(?P<grade>[A-Z0-9-]+))?\b"
 )
 COMPLIANCE_PATTERNS = (
     re.compile(r"\bASME\s+B\d+(?:\.\d+)+\b"),
@@ -148,7 +148,7 @@ def extract_diameter(
     patterns = (
         re.compile(
             rf"\bDE\s+(?P<num>{NUM_PATTERN})\s*\"?\s*"
-            rf"(?:\([^)]*MM\)\s*)?DE\s+DIAMETRO\s+NOMINAL\b"
+            rf"(?:\([\d. /-]+(?:MM|\"\s*)\)\s*)?DE\s+DIAMETRO(?:\s+NOMINAL)?\b"
         ),
         re.compile(
             rf"(?P<num>{NUM_PATTERN})\s*\"?\s*"
@@ -276,7 +276,10 @@ def extract_astm_specifications(
             normalized,
             "especificacion_material",
             match,
-            value=match.group(0),
+            value=(
+                f"ASTM {match['letter']}{match['number']}{match['metric'] or ''}"
+                + (f" GRADO {match['grade']}" if match['grade'] else "")
+            ),
         )
         for match in ASTM_PATTERN.finditer(normalized.text)
     )
@@ -307,9 +310,9 @@ def extract_compliance_standards(
 def extract_face(normalized: NormalizedText) -> ExtractedValue | None:
     """Extract RF, RTJ, or FF facing notation."""
     patterns = (
-        ("RF", re.compile(r"\bCARA\s+REALZADA\b|\(\s*-?RF\s*\)")),
-        ("RTJ", re.compile(r"\bJUNTA\s+DE\s+ANILLO\b|\(\s*-?RTJ\s*\)")),
-        ("FF", re.compile(r"\bCARA\s+PLANA\b|\(\s*-?FF\s*\)")),
+        ("RF", re.compile(r"\bCARA\s+REALZADA\b|(?:\b|\.)R\.?F\b|\(\s*-?RF\s*\)")),
+        ("RTJ", re.compile(r"\bJUNTA\s+DE\s+ANILLO\b|\bR\.?T\.?J\b|\(\s*-?RTJ\s*\)")),
+        ("FF", re.compile(r"\bCARA\s+PLANA\b|\bF\.?F\b|\(\s*-?FF\s*\)")),
     )
     for value, pattern in patterns:
         match = pattern.search(normalized.text)

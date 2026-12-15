@@ -66,8 +66,8 @@ class ElbowExtractor:
             normalized,
             "radio",
             (
-                ("LARGO", r"\bRADIO\s+LARGO\b"),
-                ("CORTO", r"\bRADIO\s+CORTO\b"),
+                ("LARGO", r"\bRADIO\s+LARGO\b|\bR\.L\."),
+                ("CORTO", r"\bRADIO\s+CORTO\b|\bR\.C\."),
             ),
         )
         add_extracted(attributes, evidence, "radio", radius)
@@ -96,9 +96,9 @@ class ElbowExtractor:
             normalized,
             "extremos",
             (
-                ("SW", r"\b(?:EXTREMOS\s+)?INSERTO\s+SOLDABLE\b|\bSOCKET\s+WELD\b"),
-                ("THD", r"\b(?:EXTREMOS\s+)?ROSCADOS?\b"),
-                ("BW", r"\bEXTREMOS\s+BISELADOS\b|\bBUTT\s+WELD\b"),
+                ("SW", r"\b(?:EXT\s*REMOS:?\s+)?INSERTO\s+SOLDABLE\b|\bSOCKET\s+WELD\b|\bCAJA (?:PARA )?SOLDAR\b|\bSW\b"),
+                ("THD", r"\b(?:EXT\s*REMOS:?\s+)?ROSCADOS?\b"),
+                ("BW", r"\bEXT\s*REMOS:?\s+BISELADOS\b|\bBUTT\s+WELD\b"),
             ),
         )
         add_extracted(attributes, evidence, "extremos", ends)

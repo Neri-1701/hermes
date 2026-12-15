@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Hermes · Flujo de conciliación de materiales",
+    "output": "hermes-reconciliation.html",
+    "quality_profile": "showcase",
+    "viewBox": [1390, 760]
+  },
+  "components": [
+    {
+      "id": "excel_inputs",
+      "type": "external",
+      "label": "Archivos Excel",
+      "sublabel": "Inventario + requerimientos",
+      "pos": [40, 300],
+      "size": [170, 72]
+    },
+    {
+      "id": "excel_reader",
+      "type": "backend",
+      "label": "ExcelReader",
+      "sublabel": "Valida y normaliza encabezados",
+      "pos": [260, 300],
+      "size": [180, 72]
+    },
+    {
+      "id": "hermes_state",
+      "type": "database",
+      "label": "HermesState",
+      "sublabel": "Datasets y mapeos en memoria",
+      "pos": [480, 300],
+      "size": [180, 72]
+    },
+    {
+      "id": "main_window",
+      "type": "frontend",
+      "label": "MainWindow",
+      "sublabel": "Orquesta segmentación y cruce",
+      "pos": [700, 300],
+      "size": [190, 72]
+    },
+    {
+      "id": "setup_validator",
+      "type": "security",
+      "label": "SetupValidator",
+      "sublabel": "Comprueba configuración mínima",
+      "pos": [700, 100],
+      "size": [190, 72]
+    },
+    {
+      "id": "reconciliation",
+      "type": "backend",
+      "label": "ReconciliationService",
+      "sublabel": "Compatibilidad y asignación",
+      "pos": [930, 300],
+      "size": [200, 72]
+    },
+    {
+      "id": "material_parser",
+      "type": "backend",
+      "label": "MaterialParser",
+      "sublabel": "Familia, atributos y llave canónica",
+      "pos": [930, 100],
+      "size": [200, 72]
+    },
+    {
+      "id": "report",
+      "type": "database",
+      "label": "ReconciliationReport",
+      "sublabel": "Cruce, saldos y reporte final",
+      "pos": [1210, 300],
+      "size": [180, 72]
+    },
+    {
+      "id": "bi_summary",
+      "type": "backend",
+      "label": "BI Summary",
+      "sublabel": "KPIs y agregados por familia",
+      "pos": [930, 520],
+      "size": [200, 72]
+    },
+    {
+      "id": "user_views",
+      "type": "frontend",
+      "label": "Vistas y exportación",
+      "sublabel": "Dashboard BI + tablas + Excel",
+      "pos": [1210, 520],
+      "size": [180, 72]
+    }
+  ],
+  "connections": [
+    {
+      "id": "load_workbooks",
+      "from": "excel_inputs",
+      "to": "excel_reader",
+      "label": "lee .xlsx",
+      "variant": "emphasis"
+    },
+    {
+      "id": "store_datasets",
+      "from": "excel_reader",
+      "to": "hermes_state",
+      "label": "LoadedDataset",
+      "labelDy": 60
+    },
+    {
+      "id": "configure_run",
+      "from": "hermes_state",
+      "to": "main_window",
+      "label": "datos + mapeos",
+      "labelDy": 60
+    },
+    {
+      "id": "validate_setup",
+      "from": "main_window",
+      "to": "setup_validator",
+      "label": "valida antes de ejecutar",
+      "variant": "security"
+    },
+    {
+      "id": "start_reconciliation",
+      "from": "main_window",
+      "to": "reconciliation",
+      "label": "reconcile",
+      "variant": "emphasis",
+      "labelDy": 60
+    },
+    {
+      "id": "parse_materials",
+      "from": "reconciliation",
+      "to": "material_parser",
+      "label": "segmenta ambos orígenes",
+      "labelDx": -90
+    },
+    {
+      "id": "return_keys",
+      "from": "material_parser",
+      "to": "reconciliation",
+      "label": "atributos + warnings",
+      "variant": "dashed",
+      "labelDy": 24,
+      "labelDx": 155
+    },
+    {
+      "id": "build_report",
+      "from": "reconciliation",
+      "to": "report",
+      "label": "asigna exactos y descuenta stock",
+      "variant": "emphasis",
+      "labelDy": 67,
+      "labelDx": -110
+    },
+    {
+      "id": "summarize_report",
+      "from": "report",
+      "to": "bi_summary",
+      "label": "métricas de cobertura y uso"
+    },
+    {
+      "id": "render_dashboard",
+      "from": "bi_summary",
+      "to": "user_views",
+      "label": "tarjetas, donuts y tablas",
+      "labelDy": 53
+    },
+    {
+      "id": "show_report",
+      "from": "report",
+      "to": "user_views",
+      "label": "reporte final y exportación",
+      "labelDy": 24
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Entrada controlada",
+      "items": [
+        "Solo archivos .xlsx con filas y encabezados no ambiguos",
+        "Los mapeos conectan columnas del usuario con el dominio Hermes"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Regla de asignación",
+      "items": [
+        "Solo las coincidencias técnicas exactas descuentan inventario",
+        "Las coincidencias parciales quedan para revisión sin reservar stock"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Salidas",
+      "items": [
+        "ReconciliationReport conserva cruce, segmentación y saldos",
+        "El dashboard resume cobertura, faltantes y uso del inventario"
+      ]
+    }
+  ]
+}

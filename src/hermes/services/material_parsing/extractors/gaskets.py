@@ -91,6 +91,17 @@ class GasketExtractor:
                 if match is not None:
                     evidence.append(normalized.evidence(field, *match.span()))
 
+            for field, pattern in (
+                ("relleno", r"\b(?:TEFLON|PTFE|GRAFITO|MICA)\b"),
+                ("grado_fleje", r"\b(?:304L?|316L?|321|347)\b"),
+                ("material_centrador", r"ANILLO CENTRADOR[, ]+(?:DE )?ACERO (INOXIDABLE|AL CARBONO?)\b"),
+            ):
+                match = re.search(pattern, normalized.text)
+                if match:
+                    value = match[1] if match.groups() else match[0]
+                    attributes[field] = {"TEFLON": "PTFE", "AL CARBON": "AL CARBONO"}.get(value, value)
+                    evidence.append(normalized.evidence(field, *match.span()))
+
         ring_number = re.search(r"\bR-\d+\b", normalized.text)
         if subtype == "ANILLO" and ring_number is not None:
             add_extracted(
