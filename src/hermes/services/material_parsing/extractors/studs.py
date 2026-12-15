@@ -29,13 +29,15 @@ def _extract_length(
     after_position: int,
 ) -> ExtractedValue | None:
     primary = re.compile(
-        rf"\bX\s+(?P<num>{NUM_PATTERN})\s*\"\s+DE\s+LONGITUD\b"
+        rf"(?:\bX\s*)?(?P<num>{NUM_PATTERN})\s*\"\s*(?:\([\d. /-]+(?:MM|\"\s*)\)\s*)?(?:D\s*E\s+)?LONGITUD\b"
     )
     match = primary.search(normalized.text, after_position)
 
     if match is None:
         quoted = re.compile(rf"(?P<num>{NUM_PATTERN})\s*\"")
         for candidate in quoted.finditer(normalized.text, after_position):
+            if normalized.text[:candidate.start()].rstrip().endswith("("):
+                continue
             value = parse_inch_number(candidate.group("num"))
             suffix = normalized.text[candidate.end() : candidate.end() + 24]
             if not 1 <= value <= 45:
@@ -100,7 +102,20 @@ class StudExtractor:
         grade = _extract_grade(normalized)
         add_extracted(attributes, evidence, "grado", grade)
 
+        if len(set(re.findall(r"\bB[78]M?\b", normalized.text))) > 1:
+            warnings.append("conflicting_grade")
+        for field, pattern in (
+            ("grado_tuerca", r"\b(?:2HM?|8M)\b"),
+            ("acabado", r"\b(?:CADMINIZADO|CADMIO|GALVANIZADO|SIN RECUBRIMIENTO|TEFLONADO)\b"),
+        ):
+            match = re.search(pattern, normalized.text)
+            if match:
+                attributes[field] = match[0]
+                evidence.append(normalized.evidence(field, *match.span()))
+
         specifications = extract_astm_specifications(normalized)
+        if grade is None and "GRADO" in normalized.text:
+            warnings.append("unrecognized_grade")
         stud_norm = next(
             (item for item in specifications if "A193" in item.value),
             None,

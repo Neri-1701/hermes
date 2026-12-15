@@ -86,9 +86,9 @@ class PipeExtractor:
             normalized,
             "extremos",
             (
-                ("PLANOS", r"\bEXTREMOS\s+PLANOS\b"),
-                ("BISELADOS", r"\bEXTREMOS\s+BISELADOS\b"),
-                ("ROSCADOS", r"\bEXTREMOS\s+ROSCADOS\b"),
+                ("PLANOS", r"\bEXT\s*REMOS:?\s+PLANOS\b"),
+                ("BISELADOS", r"\bEXT\s*REMOS:?\s+BISELADOS\b"),
+                ("ROSCADOS", r"\bEXT\s*REMOS:?\s+ROSCADOS\b"),
             ),
         )
         add_extracted(attributes, evidence, "extremos", ends)

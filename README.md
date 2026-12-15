@@ -1,8 +1,10 @@
-# Hermes 0.4.0
+# Hermes · conciliación de materiales SAP
 
 Hermes es una aplicacion para segmentar y conciliar materiales entre
-requerimientos de ingenieria e inventario disponible. La version 0.4.0 integra
-el parser tecnico trazable con busqueda y asignacion de existencias.
+requerimientos de ingenieria e inventario disponible. El motor integra un parser técnico trazable con búsqueda y asignación de existencias.
+Consulta la [validación del catálogo SAP](docs/validacion-sap.md) para reproducir
+el cruce y conocer los límites de la asignación automática.
+Para correrlo o adaptarlo a otro proyecto, consulta la [guía de ejecución](docs/GUIA_EJECUCION.md).
 
 ## Alcance actual
 
@@ -20,7 +22,7 @@ La aplicacion conserva las funciones de carga y configuracion del Sprint 1:
 Hermes 0.4.0 tambien incluye:
 
 - Normalizacion controlada sin destruir el texto original.
-- Localizacion ordenada de ESPARRAGOS, EMPAQUES, TUBERIA, BRIDAS y CODOS.
+- Localización de 36 familias, con reglas de asignación en 17 y revisión en 19.
 - Extractores independientes por familia.
 - Parsers compartidos de pulgadas, clase, cedula, espesor, material y normas.
 - Resolucion de cedula/schedule a espesor de pared canonico con tabla
@@ -36,7 +38,8 @@ Hermes 0.4.0 tambien incluye:
 - Reporte final para usuario basado en el archivo de requerimientos original,
   con columnas de codigos, descripciones y cantidades asignadas.
 
-El predictor de valvulas no forma parte de esta entrega.
+Las válvulas se comparan mediante reglas y quedan sujetas a revisión técnica.
+La aplicación funciona localmente sin depender de un modelo de IA.
 
 ## Arquitectura
 
@@ -79,7 +82,7 @@ validacion de datos, y `ui` solo se ocupa de la interfaz PySide6.
    resuelve cedula/schedule a espesor de pared, genera la llave canonica y
    valida la confianza del resultado.
 7. `ReconciliationService` segmenta ambos origenes, busca compatibilidad
-   tecnica y asigna solamente coincidencias exactas.
+   tecnica y asigna los candidatos permitidos por las reglas de cada familia.
 8. La interfaz presenta el cruce, el reporte final y los saldos resultantes en
    la misma tabla.
 
@@ -204,7 +207,11 @@ coinciden y ninguna descripcion presenta warnings bloqueantes.
   asignacion automatica.
 - No se asume `STD = 40` ni `XS = 80` globalmente: siempre se resuelve por
   diametro nominal + token de cedula/schedule.
-- Las coincidencias exactas descuentan inventario en orden de requerimiento.
+- Las coincidencias autorizadas descuentan inventario en orden de requerimiento.
+  Las cinco familias originales conservan reglas de aceptación dimensional.
+  El espesor de pared suministrado debe ser igual o mayor, nunca menor
+  (tubería, bridas, codos y accesorios con pared). Las familias nuevas exigen
+  las condiciones de su política en `material_parsing/catalog.py`.
 - Un requerimiento puede cubrirse con varios renglones de inventario.
 - El saldo disponible se conserva por codigo y fila de origen.
 - Las coincidencias parciales se muestran como `REVISION_REQUERIDA`, pero no
@@ -249,7 +256,7 @@ La barra `Busqueda rapida` interpreta una descripcion escrita por el usuario
 con el mismo parser y las mismas reglas tecnicas del cruce. Solo requiere el
 archivo de inventario y sus columnas de descripcion, codigo y cantidad.
 
-- Busca ESPARRAGOS, EMPAQUES, TUBERIA, BRIDAS y CODOS.
+- Busca en las familias reconocidas con las reglas del cruce.
 - Presenta coincidencias exactas y parciales ordenadas por score.
 - Muestra cantidad disponible, llave canonica y warnings de ambas partes.
 - No descuenta ni reserva inventario.
@@ -274,7 +281,18 @@ los mapeos ya cargados. Cambiar un archivo o mapeo invalida el cruce anterior.
 
 ## Roadmap inmediato
 
-- Validar llaves canonicas contra inventario real.
+- Ampliar el conjunto de pares verificados por ingeniería.
 - Ampliar diccionarios de materiales y aliases.
 - Agregar exportacion de resultados y resumen por UDC.
-- Incorporar valvulas y su predictor en una segunda fase.
+- Validar requisitos adicionales de válvulas y conjuntos antes de autorizar descuentos.
+
+## Habilidades del proyecto
+
+- [hermes-audit-sap](.agents/skills/hermes-audit-sap/SKILL.md) reproduce la auditoría
+  de los dos archivos y permite investigar cambios de código o saldo.
+- [hermes-material-family](.agents/skills/hermes-material-family/SKILL.md) guía la
+  incorporación de familias, atributos y pruebas de regresión.
+
+Las dos habilidades se comparten con Claude Code mediante enlaces en `.claude/skills`.
+Desde la raíz del proyecto se pueden invocar con `$hermes-audit-sap` en Codex o
+`/hermes-audit-sap` en Claude Code.

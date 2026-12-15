@@ -8,7 +8,11 @@ from hermes.services.material_parsing.extractors.gaskets import GasketExtractor
 from hermes.services.material_parsing.extractors.pipes import PipeExtractor
 from hermes.services.material_parsing.extractors.studs import StudExtractor
 
+from hermes.services.material_parsing.catalog import POLICIES
+from hermes.services.material_parsing.extractors.catalog_items import CatalogExtractor
+
 EXTRACTORS: dict[MaterialFamily, MaterialExtractor] = {
+    **{family: CatalogExtractor(family) for family in POLICIES},
     MaterialFamily.STUDS: StudExtractor(),
     MaterialFamily.GASKETS: GasketExtractor(),
     MaterialFamily.PIPE: PipeExtractor(),

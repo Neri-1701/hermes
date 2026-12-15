@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validación Hermes T1 2027</title>
+<style>
+:root{
+  --bg:#f4f6f8;--surface:#fff;--surface2:#eef3f6;--text:#1b2631;--muted:#5c6b73;--line:#dce3e8;
+  --brand:#0b3954;--ok:#0e7c7b;--ok-bg:#e1f2f1;--bad:#c8553d;--bad-bg:#fbe9e5;--warn:#b86e12;--warn-bg:#fdf1e4;
+  --mark:#ffe08a;--focus:#2e86ab;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f161c;--surface:#172129;--surface2:#1f2c36;--text:#e6edf2;--muted:#9aa8b3;--line:#2b3a46;
+  --brand:#8cc4e0;--ok:#4fc1b5;--ok-bg:#163633;--bad:#f08a72;--bad-bg:#3a201b;--warn:#f2b46a;--warn-bg:#3a2b17;--mark:#6b5a1d;--focus:#5fb3d6;}}
+:root[data-theme="dark"]{
+  --bg:#0f161c;--surface:#172129;--surface2:#1f2c36;--text:#e6edf2;--muted:#9aa8b3;--line:#2b3a46;
+  --brand:#8cc4e0;--ok:#4fc1b5;--ok-bg:#163633;--bad:#f08a72;--bad-bg:#3a201b;--warn:#f2b46a;--warn-bg:#3a2b17;--mark:#6b5a1d;--focus:#5fb3d6;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Calibri,Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:12px 16px}
+.wrap{max-width:1280px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:18px;margin:0;color:var(--brand)}
+.sub{color:var(--muted);font-size:12px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--surface2);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--surface)}
+input[type=text],input[type=search],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.progress{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.bar{flex:1 1 260px;height:10px;background:var(--surface2);border-radius:6px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.stat{font-size:13px;white-space:nowrap}.stat b{font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:0}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.filters input[type=search]{flex:1 1 220px}
+.save{font-size:12px;color:var(--muted)}
+main{padding:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:0 auto 14px;max-width:1280px;outline:none}
+.card:focus{box-shadow:0 0 0 2px var(--focus)}
+.card.approved{border-color:var(--ok)}.card.rejected{border-color:var(--bad)}
+.ch{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.ch .rid{font-weight:700}
+.badge{font-size:12px;border-radius:999px;padding:2px 9px;background:var(--surface2);color:var(--muted)}
+.badge.sus{background:var(--warn-bg);color:var(--warn);font-weight:600}
+.badge.re{background:var(--ok-bg);color:var(--ok);font-weight:600}
+.meta{color:var(--muted);font-size:12px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.col{padding:12px 14px;min-width:0}
+.col+.col{border-left:1px solid var(--line)}
+.col h3{margin:0 0 6px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.code{font-weight:700;font-size:15px}
+.qty{font-size:13px;margin:2px 0 8px}
+.desc{font-size:13px;background:var(--surface2);border-radius:8px;padding:8px 10px;word-wrap:break-word}
+.desc.short{margin-top:6px;font-size:12px;color:var(--muted)}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.attrs,.lots{padding:0 14px 10px;overflow-x:auto}
+.attrs h4,.lots h4{margin:6px 0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.diff td.s{color:var(--bad);font-weight:600}.same td.s{color:var(--ok)}
+.miss td{color:var(--muted)}
+.cf{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;padding:10px 14px;border-top:1px solid var(--line);background:var(--surface2);border-radius:0 0 12px 12px}
+.dec{display:flex;gap:8px}
+.dec button{border-radius:8px;padding:7px 16px;cursor:pointer;font-weight:600;border:1px solid var(--line);background:var(--surface)}
+.dec .ap[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.dec .rj[aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:var(--surface)}
+.why{flex:1 1 380px;display:none}
+.card.rejected .why{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chip{font-size:12px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:2px 10px;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--bad);color:var(--bad);font-weight:600}
+textarea{width:100%;min-height:58px;resize:vertical}
+.need{color:var(--bad);font-size:12px;margin-top:4px;display:none}
+.card.rejected.nocomment .need{display:block}
+.stamp{font-size:12px;color:var(--muted);margin-left:auto;align-self:center}
+.pager{display:flex;gap:8px;justify-content:center;align-items:center;margin:8px auto 24px}
+.empty{text-align:center;color:var(--muted);padding:40px}
+details.help{max-width:1280px;margin:0 auto 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+details.help summary{cursor:pointer;font-weight:600}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:12px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}.col+.col{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div><h1>Validación humana de asignaciones Hermes</h1>
+      <div class="sub">Programa de la flota, enero a marzo de 2027 · partida requerida contra partida suministrada</div></div>
+    <div class="actions">
+      <input type="text" id="who" placeholder="Nombre del revisor" aria-label="Nombre del revisor">
+      <button class="btn primary" id="export">Exportar a Excel (CSV)</button>
+      <label class="btn" for="imp">Importar CSV</label><input type="file" id="imp" accept=".csv" hidden>
+      <button class="btn" id="theme" title="Cambiar tema">◐</button>
+    </div>
+  </div>
+  <div class="progress">
+    <div class="bar" aria-hidden="true"><i id="pa" style="background:var(--ok)"></i><i id="pr" style="background:var(--bad)"></i></div>
+    <span class="stat"><span class="dot" style="background:var(--ok)"></span>Aprobadas <b id="na">0</b></span>
+    <span class="stat"><span class="dot" style="background:var(--bad)"></span>Rechazadas <b id="nr">0</b></span>
+    <span class="stat"><span class="dot" style="background:var(--line)"></span>Pendientes <b id="np">0</b></span>
+    <span class="stat" id="nc" style="color:var(--bad)"></span>
+    <span class="save" id="save"></span>
+  </div>
+  <div class="filters">
+    <input type="search" id="q" placeholder="Buscar ID, folio, SAP, texto…" aria-label="Buscar">
+    <select id="fk" aria-label="Tipo"><option value="">Todos los tipos</option><option>Sustituto</option><option>Reasignación</option></select>
+    <select id="fs" aria-label="Estado"><option value="">Todos los estados</option><option value="p">Pendientes</option><option value="a">Aprobadas</option><option value="r">Rechazadas</option><option value="d">Con atributos distintos</option></select>
+    <select id="fb" aria-label="Barco"><option value="">Todos los barcos</option></select>
+    <select id="fm" aria-label="Mes"><option value="">Todos los meses</option><option>Enero</option><option>Febrero</option><option>Marzo</option></select>
+    <select id="ff" aria-label="Familia"><option value="">Todas las familias</option></select>
+    <label class="sub"><input type="checkbox" id="hl" checked> Resaltar medidas distintas</label>
+    <span class="sub" id="count"></span>
+  </div>
+</div></header>
+<main>
+  <details class="help"><summary>Cómo validar</summary>
+    <p>Cada tarjeta compara lo que pidió ingeniería (izquierda) con el material de almacén que Hermes asignó (derecha). Los <b>sustitutos</b> son otro código SAP y requieren revisión técnica completa. Las <b>reasignaciones</b> usan el mismo código SAP, pero toman saldo de otra actividad o proyecto: confirma que la descripción, el lote y el PEP son aceptables.</p>
+    <p>Las medidas que no aparecen en el otro texto se marcan en amarillo. Las tarjetas con <b>⚠ Distinto</b> tienen algún atributo que Hermes leyó diferente en cada lado; aparecen primero y conviene revisarlas con más cuidado. La tabla de atributos muestra lo que extrajo Hermes de cada descripción. Para rechazar, escribe el motivo, que es obligatorio.</p>
+    <p>Atajos con una tarjeta seleccionada: <kbd>A</kbd> aprobar, <kbd>R</kbd> rechazar, <kbd>J</kbd>/<kbd>K</kbd> siguiente o anterior, <kbd>U</kbd> deshacer. Las decisiones se guardan en este navegador. Al terminar, <b>exporta el CSV</b>, que abre en Excel, y compártelo. Con <i>Importar CSV</i> retomas o combinas revisiones.</p>
+  </details>
+  <div id="list"></div>
+  <div class="pager"><button class="btn" id="prev">Anterior</button><span id="pg" class="sub"></span><button class="btn" id="next">Siguiente</button></div>
+</main>
+<script>
+const DATA=/*__DATA__*/[];
+const KEY='hermes-validacion-T1-2027-v2', PAGE=25;
+const SIG=Object.fromEntries(DATA.map(r=>[r.uid,r.sig]));
+const fsig=(sap,qty)=>`${sap}|${Number(qty)}`;
+const REASONS=['Diámetro','Cédula o espesor','Material o grado','Norma','Extremos o conexión','Clase o presión','Unidad o cantidad','Lote o PEP no disponible','Otro'];
+let S={who:'',dec:{}}, storageOK=true, page=0, view=[];
+try{const raw=localStorage.getItem(KEY); if(raw) S=Object.assign(S,JSON.parse(raw));}catch(e){storageOK=false}
+// A decision only holds for the exact supply that was reviewed.
+let stale=0; for(const u of Object.keys(S.dec)){ if(SIG[u]!==S.dec[u].g){delete S.dec[u]; stale++} }
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat('es-MX',{maximumFractionDigits:3});
+const mf=new Intl.NumberFormat('es-MX',{maximumFractionDigits:0});
+function persist(){
+  try{localStorage.setItem(KEY,JSON.stringify(S)); storageOK=true; $('save').textContent='Guardado en este navegador · '+new Date().toLocaleTimeString('es-MX');}
+  catch(e){storageOK=false; $('save').textContent='No se puede guardar en este navegador: exporta el CSV antes de cerrar.';}
+}
+function state(u){const d=S.dec[u]; return d?d.s:'p'}
+// Theme
+try{const t=localStorage.getItem(KEY+'-theme'); if(t) document.documentElement.dataset.theme=t;}catch(e){}
+$('theme').onclick=()=>{const dark=matchMedia('(prefers-color-scheme: dark)').matches;const cur=document.documentElement.dataset.theme||(dark?'dark':'light');const n=cur==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem(KEY+'-theme',n)}catch(e){}};
+// Filters
+const uniq=a=>[...new Set(a)].filter(Boolean).sort();
+uniq(DATA.map(r=>r.ship)).forEach(v=>$('fb').add(new Option(v,v)));
+uniq(DATA.map(r=>r.rfam||r.sfam)).forEach(v=>$('ff').add(new Option(v,v)));
+$('who').value=S.who||''; $('who').oninput=e=>{S.who=e.target.value.trim();persist()};
+['q','fk','fs','fb','fm','ff'].forEach(id=>$(id).addEventListener('input',()=>{page=0;refresh()}));
+$('hl').onchange=render;
+$('prev').onclick=()=>{if(page>0){page--;render();scrollTo(0,0)}};
+$('next').onclick=()=>{if((page+1)*PAGE<view.length){page++;render();scrollTo(0,0)}};
+function refresh(){
+  const q=$('q').value.trim().toUpperCase(), fk=$('fk').value, fs=$('fs').value, fb=$('fb').value, fm=$('fm').value, ff=$('ff').value;
+  view=DATA.filter(r=>(!fk||r.kind===fk)&&(!fs||(fs==='d'?r.ndiff.length>0:state(r.uid)===fs))&&(!fb||r.ship===fb)&&(!fm||r.month===fm)&&(!ff||(r.rfam||r.sfam)===ff)&&
+    (!q||[r.id,r.key,r.acts,r.rmat,r.smat,r.rdesc,r.sshort,r.slong,r.tax].join(' ').toUpperCase().includes(q)));
+  render();
+}
+// Numeric-token highlighting: tokens with digits present on one side only.
+const toks=s=>new Set((String(s||'').toUpperCase().match(/\d+(?:[.,\/-]\d+)*(?:\s?\d\/\d)?"?/g)||[]).map(t=>t.replace(/"$/,'').replace(',','.')));
+function hi(text,other){
+  if(!$('hl').checked||!text) return esc(text);
+  const o=toks(other);
+  return esc(text).replace(/\d+(?:[.,\/-]\d+)*(?:\s?\d\/\d)?(?:&quot;)?/g,m=>{const t=m.replace(/&quot;$/,'').replace(',','.');return o.has(t)?m:'<mark>'+m+'</mark>'});
+}
+function attrTable(r){
+  const keys=[...new Set([...Object.keys(r.rattr||{}),...Object.keys(r.sattr||{})])];
+  if(!keys.length) return '<p class="sub">Hermes no extrajo atributos de estas descripciones.</p>';
+  const rows=keys.map(k=>{const a=(r.rattr||{})[k], b=(r.sattr||{})[k];
+    const cls=a==null||b==null?'miss':(String(a)===String(b)?'same':'diff');
+    return `<tr class="${cls}"><td>${esc(k.replace(/_/g,' '))}</td><td>${esc(a??'—')}</td><td class="s">${esc(b??'—')}</td><td>${cls==='same'?'✓':cls==='diff'?'✗':''}</td></tr>`}).join('');
+  return `<table><thead><tr><th>Atributo</th><th>Requerido</th><th>Suministrado</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function card(r){
+  const d=S.dec[r.uid]||{}, st=d.s||'p', reasons=d.m||[];
+  const supText=r.slong||r.sshort;
+  const lots=r.lots.map(l=>`<tr><td>${esc(l.wh)}</td><td>${esc(l.pep)}</td><td>${esc(l.lot)}</td><td class="num">${nf.format(l.qty)}</td><td class="num">${nf.format(l.after)}</td><td class="num">${l.line}</td></tr>`).join('');
+  const cls=['card',st==='a'?'approved':st==='r'?'rejected':'',st==='r'&&!(d.c||'').trim()?'nocomment':''].join(' ');
+  return `<article class="${cls}" tabindex="0" data-u="${esc(r.uid)}">
+  <div class="ch"><span class="rid">${esc(r.id)}</span>
+    <span class="badge ${r.kind==='Sustituto'?'sus':'re'}">${r.kind==='Sustituto'?'Sustituto: otro código SAP':'Reasignación: mismo código SAP'}</span>
+    <span>${esc(r.month)} · ${esc(r.ship)}</span><span class="meta">Folio ${esc(r.key)} · Actividades ${esc(r.acts)}</span>
+    <span class="meta">${esc(r.type)} · ${esc(r.tax)}</span><span class="badge">${esc(r.result)}</span>${r.ndiff.length?`<span class="badge sus">⚠ Distinto: ${esc(r.ndiff.join(', ').replace(/_/g,' '))}</span>`:''}</div>
+  <div class="cols">
+    <section class="col"><h3>Partida requerida</h3>
+      <div class="code">SAP ${esc(r.rmat||'sin código')}</div>
+      <div class="qty">Demanda <b>${nf.format(r.rqty)} ${esc(r.um)}</b> · cubierto por LUM ${nf.format(r.lum)} · faltante final ${nf.format(r.left)}<br><span class="meta">${esc(r.rfam)} · ${esc(r.src)} · LUM: ${esc(r.lumstage)}</span></div>
+      <div class="desc">${hi(r.rdesc,supText+' '+r.sshort)}</div></section>
+    <section class="col"><h3>Partida suministrada por Hermes</h3>
+      <div class="code">SAP ${esc(r.smat)}</div>
+      <div class="qty">Asignado <b>${nf.format(r.sqty)} ${esc(r.um)}</b> · valor ${mf.format(r.sval)}<br><span class="meta">${esc(r.sfam)} · ${r.slong?'Descripción larga recuperada por código SAP':'Solo texto breve de inventario'}</span></div>
+      <div class="desc">${hi(supText,r.rdesc)}</div>
+      ${r.slong?`<div class="desc short">Texto breve en inventario: ${hi(r.sshort,r.rdesc)}</div>`:''}</section>
+  </div>
+  <div class="attrs"><h4>Atributos que extrajo Hermes</h4>${attrTable(r)}</div>
+  <div class="lots"><h4>Lotes de inventario de tierra</h4><table><thead><tr><th>Almacén</th><th>Elemento PEP</th><th>Lote</th><th>Cantidad</th><th>Saldo posterior</th><th>Fila 05</th></tr></thead><tbody>${lots}</tbody></table></div>
+  <div class="cf">
+    <div class="dec"><button class="ap" aria-pressed="${st==='a'}">✓ Apruebo</button><button class="rj" aria-pressed="${st==='r'}">✗ Rechazo</button></div>
+    <div class="why"><div class="chips">${REASONS.map(x=>`<button class="chip" aria-pressed="${reasons.includes(x)}">${esc(x)}</button>`).join('')}</div>
+      <textarea placeholder="Motivo del rechazo (obligatorio)" aria-label="Comentario de rechazo">${esc(d.c||'')}</textarea>
+      <div class="need">Escribe un comentario para registrar el rechazo.</div></div>
+    <span class="stamp">${d.t?esc([d.w,new Date(d.t).toLocaleString('es-MX')].filter(Boolean).join(' · ')):''}</span>
+  </div></article>`;
+}
+function render(){
+  const n=view.length, pages=Math.max(1,Math.ceil(n/PAGE)); if(page>=pages) page=pages-1;
+  const slice=view.slice(page*PAGE,(page+1)*PAGE);
+  $('list').innerHTML=slice.length?slice.map(card).join(''):'<div class="empty">No hay partidas con estos filtros.</div>';
+  $('pg').textContent=`Página ${page+1} de ${pages}`; $('count').textContent=`${n.toLocaleString('es-MX')} de ${DATA.length.toLocaleString('es-MX')} partidas`;
+  stats();
+}
+function stats(){
+  let a=0,r=0,nc=0; for(const x of DATA){const d=S.dec[x.uid]; if(!d) continue; if(d.s==='a') a++; else if(d.s==='r'){r++; if(!(d.c||'').trim()) nc++;}}
+  const t=DATA.length; $('na').textContent=a.toLocaleString('es-MX'); $('nr').textContent=r.toLocaleString('es-MX'); $('np').textContent=(t-a-r).toLocaleString('es-MX');
+  $('pa').style.width=(a/t*100)+'%'; $('pr').style.width=(r/t*100)+'%';
+  $('nc').textContent=nc?`${nc} rechazo(s) sin comentario`:'';
+}
+function setDec(u,s){
+  const d=S.dec[u]||{};
+  if((d.s===s||s==='p')&&(d.c||'').trim()&&!confirm('Se borrará el comentario de rechazo. ¿Continuar?')) return;
+  if(d.s===s||s==='p'){delete S.dec[u];} else S.dec[u]={...d,s,t:Date.now(),w:S.who,g:SIG[u]};
+  persist(); const el=document.querySelector(`[data-u="${CSS.escape(u)}"]`); const r=DATA.find(x=>x.uid===u);
+  if(el&&r){const tmp=document.createElement('div'); tmp.innerHTML=card(r); const nu=tmp.firstElementChild; el.replaceWith(nu); nu.focus(); if(S.dec[u]?.s==='r') nu.querySelector('textarea').focus();}
+  stats();
+}
+$('list').addEventListener('click',e=>{
+  const c=e.target.closest('.card'); if(!c) return; const u=c.dataset.u;
+  if(e.target.closest('.ap')) setDec(u,'a');
+  else if(e.target.closest('.rj')) setDec(u,'r');
+  else if(e.target.closest('.chip')){
+    const b=e.target.closest('.chip'), m=new Set(S.dec[u].m||[]), x=b.textContent;
+    m.has(x)?m.delete(x):m.add(x); S.dec[u].m=[...m]; b.setAttribute('aria-pressed',m.has(x)); persist();
+  }
+});
+$('list').addEventListener('input',e=>{
+  if(e.target.tagName!=='TEXTAREA') return; const c=e.target.closest('.card'), u=c.dataset.u;
+  S.dec[u].c=e.target.value; S.dec[u].t=Date.now(); S.dec[u].w=S.who; c.classList.toggle('nocomment',!e.target.value.trim()); persist(); stats();
+});
+document.addEventListener('keydown',e=>{
+  if(/TEXTAREA|INPUT|SELECT/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey) return;
+  const c=document.activeElement?.closest?.('.card'); const k=e.key.toLowerCase();
+  if(k==='j'||k==='k'){const all=[...document.querySelectorAll('.card')]; const i=c?all.indexOf(c):-1; const n=all[k==='j'?i+1:Math.max(0,i-1)]; if(n){n.focus();n.scrollIntoView({block:'start',behavior:'smooth'})} e.preventDefault(); return;}
+  if(!c) return; const u=c.dataset.u;
+  if(k==='a'){setDec(u,'a');e.preventDefault()} else if(k==='r'){setDec(u,'r');e.preventDefault()} else if(k==='u'){setDec(u,'p');e.preventDefault()}
+});
+// CSV export / import
+const COLS=[['ID','id'],['Tipo','kind'],['Mes','month'],['Barco','ship'],['Folio','key'],['Actividades','acts'],['SAP requerido','rmat'],['Descripción requerida','rdesc'],['Unidad','um'],['Demanda','rqty'],['Cubierto por LUM','lum'],['SAP suministrado','smat'],['Descripción suministrada','slong'],['Texto breve inventario','sshort'],['Cantidad asignada','sqty'],['Valor','sval'],['Almacenes','_wh'],['Lotes','_lots'],['Familia','rfam']];
+const local=t=>{const x=new Date(t),p=n=>String(n).padStart(2,'0');return `${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())} ${p(x.getHours())}:${p(x.getMinutes())}`};
+const q=v=>{v=String(v??''); return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+$('export').onclick=()=>{
+  const head=[...COLS.map(c=>c[0]),'Decisión','Motivos','Comentario','Revisor','Fecha decisión','Clave'];
+  const lines=[head.map(q).join(',')];
+  for(const r of DATA){const d=S.dec[r.uid]||{};
+    const vals=COLS.map(([,k])=>k==='_wh'?[...new Set(r.lots.map(l=>l.wh))].join(' / '):k==='_lots'?r.lots.map(l=>`${l.wh} ${l.pep} ${l.lot}: ${l.qty}`).join(' | '):r[k]);
+    vals.push(d.s==='a'?'Aprobada':d.s==='r'?'Rechazada':'Pendiente',(d.m||[]).join('; '),d.c||'',d.w||'',d.t?local(d.t):'',r.uid);
+    lines.push(vals.map(q).join(','));}
+  const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`hermes_validacion_T1_2027_${(S.who||'revisor').replace(/\W+/g,'_')}_${local(Date.now()).slice(0,10)}.csv`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+function parseCSV(t){const out=[];let row=[],f='',i=0,inq=false;t=t.replace(/^﻿/,'');
+  for(;i<t.length;i++){const c=t[i];
+    if(inq){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else inq=false}else f+=c}
+    else if(c==='"')inq=true; else if(c===','){row.push(f);f=''} else if(c==='\n'){row.push(f.replace(/\r$/,''));out.push(row);row=[];f=''} else f+=c}
+  if(f||row.length){row.push(f);out.push(row)} return out;}
+$('imp').onchange=async e=>{
+  const file=e.target.files[0]; if(!file) return; const rows=parseCSV(await file.text()); const h=rows.shift()||[];
+  const ix=n=>h.indexOf(n), iK=ix('Clave'), iD=ix('Decisión'), iM=ix('Motivos'), iC=ix('Comentario'), iW=ix('Revisor'), iT=ix('Fecha decisión');
+  if(iK<0||iD<0){alert('El archivo no tiene las columnas Clave y Decisión de esta herramienta.');return}
+  const iS=ix('SAP suministrado'), iQ=ix('Cantidad asignada'); let n=0, conflict=0, changed=0;
+  for(const r of rows){const u=r[iK], dd=r[iD]; if(!(u in SIG)||!/Aprobada|Rechazada/.test(dd)) continue;
+    if(iS>=0&&iQ>=0&&fsig(r[iS],r[iQ])!==SIG[u]){changed++; continue;}
+    const s=dd==='Aprobada'?'a':'r'; if(S.dec[u]&&S.dec[u].s!==s) conflict++;
+    S.dec[u]={s,m:(r[iM]||'').split('; ').filter(Boolean),c:r[iC]||'',w:r[iW]||'',t:r[iT]?Date.parse(r[iT].replace(' ','T'))||Date.now():Date.now(),g:SIG[u]}; n++;}
+  persist(); refresh(); e.target.value='';
+  alert(`Se importaron ${n} decisiones.`+(conflict?` ${conflict} reemplazaron una decisión distinta en este navegador.`:'')+(changed?` ${changed} no se aplicaron porque Hermes cambió el material o la cantidad suministrada; vuelve a revisarlas.`:''));
+};
+addEventListener('beforeunload',e=>{if(!storageOK&&Object.keys(S.dec).length){e.preventDefault();e.returnValue=''}});
+if(!storageOK) $('save').textContent='No se puede guardar en este navegador: exporta el CSV antes de cerrar.';
+else if(stale){persist(); $('save').textContent=`${stale} decisión(es) previa(s) se descartaron porque cambió el suministro.`}
+refresh();
+</script>
+</body>
+</html>

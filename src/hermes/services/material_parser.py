@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from typing import Any
+import re
 
 import pandas as pd
 
@@ -51,6 +52,27 @@ class MaterialParser:
         warnings = list(location.warnings)
         warnings.extend(extraction.warnings)
         warnings.extend(missing_warnings)
+        if re.search(r"\b(?:PREFABRICAD[OA]|SPOOL|UDC)\b", normalized.text):
+            warnings.append("ambiguous_item")
+        if location.family in {MaterialFamily.FLANGES, MaterialFamily.PIPE, MaterialFamily.ELBOWS}:
+            schedules = re.findall(r"\b(?:CED(?:ULA)?|SCH(?:EDULE)?)[. :(-]*(\d+S?|STD|XS|XXS)\b", normalized.text)
+            if len(set(schedules)) > 1:
+                warnings.append("conflicting_schedule")
+            if len(set(re.findall(r"\bCLASE[ :]*(\d+)", normalized.text))) > 1:
+                warnings.append("conflicting_pressure")
+
+        nace = re.search(r"\bNACE\b|\bMR[ -]?0?(?:175|103)\b|\bISO[ -]?15156\b", normalized.text)
+        if nace and location.family != MaterialFamily.ASSEMBLIES:
+            codes = set(re.findall(r"\bMR[ -]?0?(175|103)\b", normalized.text))
+            if re.search(r"\bISO[ -]?15156\b", normalized.text):
+                codes.add("175")
+            nace_codes = tuple(sorted(codes)) or ("NACE",)
+            extraction = replace(
+                extraction,
+                attributes={**extraction.attributes, "nace": nace_codes},
+                canonical_key=extraction.canonical_key + "|nace=" + ",".join(nace_codes),
+                evidence=(*extraction.evidence, normalized.evidence("nace", *nace.span())),
+            )
 
         required_total = len(extraction.required_fields)
         present_required = required_total - len(extraction.missing_fields)

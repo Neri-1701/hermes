@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 import json
 import math
+import re
 from typing import Any
 
 import pandas as pd
@@ -16,6 +18,30 @@ from hermes.domain.reconciliation import (
     ReconciliationStatus,
 )
 from hermes.services.material_parser import MaterialParser
+from hermes.services.material_parsing.catalog import POLICIES
+from hermes.services.material_parsing.thickness_resolver import ThicknessResolver
+
+# Wall thickness may be equal or greater than requested, never lower (human validation, ARGOS T1 2027).
+WALL_TOLERANCE_IN = 0.005
+_WALL_FIELDS = frozenset({"pared", "pared_derivacion"})
+
+
+def _unit(row: pd.Series) -> str | None:
+    """None means no unit column. A blank value in a known column is unsafe."""
+    for name in ("U.M.", "UNIDAD", "UM", "Unidad", "unidad", "unit"):
+        if name in row:
+            value = str(row[name]).strip().upper().rstrip(".").replace("²", "2")
+            return {"PZAS": "PZA", "PIEZAS": "PZA", "PIEZA": "PZA", "ML": "M"}.get(value, value)
+    return None
+
+
+def _index_key(parsed: ParsedMaterial) -> tuple:
+    policy = POLICIES.get(parsed.family)
+    if policy:
+        return parsed.family, parsed.attributes.get(policy.anchor)
+    if parsed.family is MaterialFamily.GASKETS and parsed.attributes.get("tipo") == "ANILLO":
+        return parsed.family, parsed.attributes.get("numero_anillo")
+    return parsed.family, parsed.attributes.get("diametro")
 
 
 class ReconciliationError(ValueError):
@@ -30,6 +56,7 @@ class _InventoryRecord:
     quantity: float
     remaining: float
     parsed: ParsedMaterial
+    unit: str | None
 
     @property
     def allocated(self) -> float:
@@ -77,17 +104,17 @@ class ReconciliationService:
             requirements_dataset.dataframe,
             state.mappings,
         )
-        inventory_by_family: dict[MaterialFamily, list[_InventoryRecord]] = {}
+        inventory_by_anchor: dict[tuple, list[_InventoryRecord]] = {}
         for record in inventory:
-            inventory_by_family.setdefault(record.parsed.family, []).append(
+            inventory_by_anchor.setdefault(_index_key(record.parsed), []).append(
                 record
             )
 
         match_rows = [
             self._match_requirement(
                 requirement,
-                inventory_by_family.get(
-                    requirement["parsed"].family,
+                inventory_by_anchor.get(
+                    _index_key(requirement["parsed"]),
                     [],
                 ),
             )
@@ -211,6 +238,7 @@ class ReconciliationService:
                 _InventoryRecord(
                     source_row=source_row,
                     code=code,
+                    unit=_unit(row),
                     description=description,
                     quantity=quantity,
                     remaining=quantity,
@@ -278,6 +306,7 @@ class ReconciliationService:
                 {
                     "source_row": source_row,
                     "description": primary,
+                    "unit": _unit(row),
                     "secondary_description": secondary,
                     "quantity": self._quantity(
                         row[quantity_column],
@@ -303,6 +332,7 @@ class ReconciliationService:
             "descripcion_requerida": requirement["description"],
             "familia": parsed.family.value,
             "cantidad_requerida": requested,
+            "unidad_requerida": requirement["unit"] or "",
             "cantidad_asignada": 0.0,
             "cantidad_faltante": requested,
             "cobertura_pct": 0.0,
@@ -317,6 +347,7 @@ class ReconciliationService:
             "asignaciones_inventario": "",
             "descripcion_inventario": "",
             "stock_localizado": 0.0,
+            "unidad_inventario": "",
             "canonical_key": parsed.canonical_key,
             "canonical_key_inventario": "",
             "warnings": ", ".join(parsed.warnings),
@@ -333,7 +364,7 @@ class ReconciliationService:
         candidates = [
             candidate
             for record in inventory
-            if (candidate := self._candidate(parsed, record)) is not None
+            if (candidate := self._candidate(parsed, record, requirement["unit"])) is not None
         ]
         exact_candidates = [
             candidate for candidate in candidates if candidate.exact
@@ -341,6 +372,7 @@ class ReconciliationService:
         exact_candidates.sort(
             key=lambda item: (
                 item.record.remaining <= 0,
+                item.match_type == "ACEPTABLE_SUPERIOR",
                 -item.record.remaining,
                 item.record.source_row,
             )
@@ -430,12 +462,64 @@ class ReconciliationService:
         self,
         requirement: ParsedMaterial,
         record: _InventoryRecord,
+        unit: str | None = None,
     ) -> _Candidate | None:
         inventory = record.parsed
         if inventory.family is not requirement.family:
             return None
 
-        rules = self._rules_for(requirement)
+        required_nace = requirement.attributes.get("nace")
+        inventory_nace = inventory.attributes.get("nace")
+        if required_nace and inventory_nace and required_nace != inventory_nace:
+            return None
+        policy = POLICIES.get(requirement.family)
+        if policy:
+            left, right = requirement.attributes, inventory.attributes
+            shared = left.keys() & right.keys()
+            if policy.anchor not in shared:
+                return None
+            superior: list[str] = []
+            for k in shared:
+                if k in _WALL_FIELDS:
+                    comparison = self._compare_values("espesor_pared", left[k], right[k])
+                    if comparison is None:
+                        return None
+                    if comparison == "SUPERIOR":
+                        superior.append(k)
+                elif left[k] != right[k]:
+                    return None
+            blocking = set(requirement.warnings + inventory.warnings)
+            if policy.review:
+                blocking.add("technical_review_required")
+            for field in policy.required:
+                if field not in shared:
+                    blocking.add("missing_" + field)
+            blocking.update("unverified_" + k for k in left.keys() ^ right.keys())
+            if not required_nace:
+                blocking.discard("unverified_nace")
+            if unit is not None and unit != policy.unit:
+                blocking.add("incompatible_requirement_unit")
+            if record.unit is not None and record.unit != policy.unit:
+                blocking.add("incompatible_inventory_unit")
+            if policy.unit != "PZA" and (unit is None or record.unit is None):
+                blocking.add("unverified_bulk_unit")
+            expected = {policy.anchor, *policy.required, *left, *right}
+            if inventory_nace and not required_nace:
+                expected.discard("nace")
+            expected.update(w[8:] for w in blocking if w.startswith("missing_"))
+            exact = not blocking
+            level = "EXACTA" if exact else "VALIDACION_TECNICA"
+            if exact and inventory_nace and not required_nace:
+                level = "ACEPTABLE_DIMENSIONALMENTE"
+            if exact and superior:
+                level = "ACEPTABLE_SUPERIOR"
+            return _Candidate(
+                record, len(shared) / len(expected), exact, level,
+                "coinciden: " + ", ".join(sorted(shared)),
+                self._decision_reason(blocking, sorted(superior), [], exact), level,
+            )
+
+        rules = self._rules_for(requirement.family, requirement.attributes.get("tipo"))
         matched_weight = 0.0
         known_weight = 0.0
         compared_fields = 0
@@ -477,6 +561,27 @@ class ReconciliationService:
             self._blocking_warnings(requirement)
             | self._blocking_warnings(inventory)
         )
+        if required_nace and not inventory_nace:
+            blocking_warnings.add("unverified_nace")
+        if requirement.family is MaterialFamily.ELBOWS and "extremos" in skipped_optional_fields:
+            blocking_warnings.add("unverified_extremos")
+        for name in ("grado_tuerca", "acabado", "material_centrador", "relleno", "grado_fleje"):
+            if name in skipped_optional_fields:
+                blocking_warnings.add("unverified_" + name)
+        if (
+            requirement.family is MaterialFamily.FLANGES
+            and "espesor_pared" in skipped_optional_fields
+            and self._attribute(requirement, "espesor_pared") is not None
+        ):
+            blocking_warnings.add("unverified_wall")
+        if requirement.family is MaterialFamily.ELBOWS and {"clase", "espesor_pared"} & set(skipped_optional_fields):
+            blocking_warnings.add("unverified_pressure_basis")
+        if requirement.family is MaterialFamily.FLANGES and "cara" in skipped_optional_fields:
+            blocking_warnings.add("unverified_cara")
+        if unit is not None or record.unit is not None:
+            expected_unit = "M" if requirement.family is MaterialFamily.PIPE else "PZA"
+            if any(u is not None and u != expected_unit for u in (unit, record.unit)):
+                blocking_warnings.add("incompatible_unit")
         exact = score == 1.0 and not blocking_warnings
         match_type = self._match_type(
             requirement,
@@ -505,16 +610,17 @@ class ReconciliationService:
         )
 
     @staticmethod
-    def _rules_for(parsed: ParsedMaterial) -> tuple[_FieldRule, ...]:
-        family = parsed.family
+    @lru_cache(maxsize=64)
+    def _rules_for(family: MaterialFamily, gasket_type: str | None) -> tuple[_FieldRule, ...]:
         if family is MaterialFamily.STUDS:
             return (
                 _FieldRule("diametro", 3, True),
                 _FieldRule("longitud", 3, True),
                 _FieldRule("grado", 3),
+                _FieldRule("grado_tuerca", 1),
+                _FieldRule("acabado", 1),
             )
         if family is MaterialFamily.GASKETS:
-            gasket_type = parsed.attributes.get("tipo")
             if gasket_type == "ANILLO":
                 return (
                     _FieldRule("tipo", 4, True),
@@ -533,6 +639,9 @@ class ReconciliationService:
                 rules += (
                     _FieldRule("anillo_centrador", 1),
                     _FieldRule("anillo_interior", 1),
+                    _FieldRule("material_centrador", 1),
+                    _FieldRule("relleno", 1),
+                    _FieldRule("grado_fleje", 1),
                 )
             return rules
         if family is MaterialFamily.PIPE:
@@ -572,6 +681,9 @@ class ReconciliationService:
 
     @staticmethod
     def _attribute(parsed: ParsedMaterial, name: str) -> Any:
+        if name == "especificacion_material":
+            value = parsed.attributes.get(name)
+            return re.sub(r"(A\d+)/\1M\b", r"\1", value) if value else None
         if name == "cedula":
             number = parsed.attributes.get("cedula_num")
             if number is not None:
@@ -579,7 +691,7 @@ class ReconciliationService:
             alias = parsed.attributes.get("cedula_alias")
             return ("ALIAS", alias) if alias is not None else None
         if name == "espesor_pared":
-            return parsed.attributes.get("espesor_pared_in")
+            return _wall_inches(parsed)
         if name == "family_norm":
             standards = parsed.attributes.get("normas_cumplimiento", ())
             expected = {
@@ -602,11 +714,13 @@ class ReconciliationService:
                 inventory_float = float(inventory)
             except (TypeError, ValueError):
                 return None
-            if inventory_float + 0.005 < required_float:
+            if inventory_float + WALL_TOLERANCE_IN < required_float:
                 return None
-            if inventory_float > required_float + 0.005:
+            if inventory_float > required_float + WALL_TOLERANCE_IN:
                 return "SUPERIOR"
             return "MATCH"
+        if name in {"diametro", "longitud"}:
+            return "MATCH" if required == inventory else None
         if ReconciliationService._values_equal(required, inventory):
             return "MATCH"
         return None
@@ -619,7 +733,23 @@ class ReconciliationService:
             "accessory_list",
             "schedule_thickness_conflict",
             "multiple_diameter_candidates",
+            "missing_clase_o_cedula",
+            "missing_cedula_o_espesor",
+            "schedule_thickness_not_found",
+            "conflicting_grade",
+            "unrecognized_grade",
+            "conflicting_material",
+            "conflicting_dimension",
+            "conflicting_pressure",
+            "conflicting_schedule",
+            "ambiguous_item",
         }
+        if parsed.family != MaterialFamily.STUDS:
+            blocking.add("review_required")
+        if parsed.family == MaterialFamily.STUDS and "grado" not in parsed.attributes and "norma_material" in parsed.attributes:
+            blocking.add("missing_grado")
+        if not parsed.attributes.get("especificacion_material"):
+            blocking.add("missing_material_base")
         return {warning for warning in parsed.warnings if warning in blocking}
 
     @staticmethod
@@ -634,7 +764,10 @@ class ReconciliationService:
             return "VALIDACION_TECNICA"
         if superior_fields:
             return "ACEPTABLE_SUPERIOR"
-        if skipped_optional_fields:
+        if skipped_optional_fields or (
+            requirement.attributes.get("fuente_espesor")
+            != inventory.attributes.get("fuente_espesor")
+        ):
             return "ACEPTABLE_DIMENSIONALMENTE"
         if requirement.canonical_key and (
             requirement.canonical_key == inventory.canonical_key
@@ -701,6 +834,9 @@ class ReconciliationService:
     ) -> None:
         unique_records = list(
             {record.source_row: record for record in records}.values()
+        )
+        target["unidad_inventario"] = ", ".join(
+            dict.fromkeys(record.unit for record in unique_records if record.unit)
         )
         target["codigos_inventario"] = ", ".join(
             record.code for record in unique_records
@@ -773,8 +909,9 @@ class ReconciliationService:
         report["criterio_aceptacion"] = aligned["criterio_aceptacion"]
         report["motivo_decision"] = aligned["motivo_decision"]
         report["nivel_compatibilidad"] = aligned["nivel_compatibilidad"]
-        report["codigo(s) asignado(s)"] = aligned["codigos_inventario"]
-        report["descripcion(es) asignada(s)"] = aligned["descripcion_inventario"]
+        assigned = aligned["cantidad_asignada"] > 0
+        report["codigo(s) asignado(s)"] = aligned["codigos_inventario"].where(assigned, "")
+        report["descripcion(es) asignada(s)"] = aligned["descripcion_inventario"].where(assigned, "")
         report["cantidad(es) asignada(s)"] = aligned["asignaciones_inventario"]
         report["cantidad_total_asignada"] = aligned["cantidad_asignada"]
         report["cantidad_faltante"] = aligned["cantidad_faltante"]
@@ -824,6 +961,8 @@ class ReconciliationService:
                 return ""
         except (TypeError, ValueError):
             pass
+        if isinstance(value, float) and value.is_integer():
+            return str(int(value))
         return str(value).strip()
 
     @staticmethod
@@ -838,3 +977,30 @@ class ReconciliationService:
         if not math.isfinite(quantity) or quantity < 0:
             return 0.0
         return quantity
+
+
+@lru_cache(maxsize=4096)
+def _resolve_wall(diameter: float, number: int | None, alias: str | None) -> float | None:
+    resolution = ThicknessResolver().resolve(diameter, number, alias)
+    return None if resolution.warnings else resolution.espesor_pared_in
+
+
+def _wall_inches(parsed: ParsedMaterial) -> float | None:
+    """Canonical wall in inches. Flanges and elbows may carry only an explicit thickness or a schedule."""
+    attributes = parsed.attributes
+    value = attributes.get("espesor_pared_in")
+    if value is not None or parsed.family not in {MaterialFamily.FLANGES, MaterialFamily.ELBOWS}:
+        return value
+    explicit = attributes.get("espesor")
+    if isinstance(explicit, (int, float)):
+        return float(explicit)
+    diameter = attributes.get("diametro")
+    number = attributes.get("cedula_num")
+    alias = attributes.get("cedula_alias")
+    if isinstance(diameter, (int, float)) and (number is not None or alias is not None):
+        return _resolve_wall(
+            float(diameter),
+            number if isinstance(number, int) else None,
+            alias if isinstance(alias, str) else None,
+        )
+    return None

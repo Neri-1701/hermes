@@ -81,6 +81,14 @@ class ColumnMappingPreferences:
     @classmethod
     def _score(cls, field: MappingField, column: str) -> int:
         normalized = cls._normalize(column)
+        sap_headers = {
+            "inventory_quantity": "cant",
+            "inventory_description": "descripcion larga",
+            "requirements_quantity": "cantidad total",
+            "requirements_description": "descripcion del material",
+        }
+        if sap_headers.get(field.key) == normalized:
+            return 100
         tokens = set(normalized.split())
         score = 0
         for keyword in field.keywords:
