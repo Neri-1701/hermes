@@ -79,6 +79,8 @@ def execute():
     )
     if cmd == "verify":
         return result | verify()
+    if (ROOT / "manifest.json").exists() or (ROOT / "hermes").is_dir():
+        result.update(verify())
     result["dependencies"] = doctor()
     if cmd == "doctor":
         return result
@@ -89,7 +91,6 @@ def execute():
     from operations import reconcile, simulate
 
     if cmd == "selftest":
-        result.update(verify())
         m, f, _, result["hashes"] = load(ROOT / "examples/data")
         test = simulate(f, m, None)
         require(

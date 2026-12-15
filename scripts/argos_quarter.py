@@ -22,7 +22,9 @@ def read(n):
 
 
 frames = [read(n) for n in range(1, 6)]
-periods = sys.argv[3:] or sorted(set(frames[0].MES_PROGRAMA.str[:7]) - {""})
+periods = sys.argv[3:] or json.loads(
+    Path(__file__).with_name("legacy_periods.json").read_text()
+)
 months = {m: MONTHS[int(m[5:7]) - 1] for m in periods}
 results, a, meta, qkeys, descmap, parse, stock, join = coverage(
     frames, months, strict=False, log=print

@@ -6,7 +6,6 @@ from pathlib import Path
 
 from hermes.domain.models import DataSource, HermesState, LoadedDataset
 from hermes.services import ReconciliationService
-from hermes.services.coverage import coverage
 from contract import digest, require
 
 
@@ -57,6 +56,7 @@ def audit(data):
     demand = {r["id"]: r for r in data["demand"]}
     holds = {"L" + str(r["line"]): r for r in data["lum"] if r["held"]}
     used, base, proposed = Counter(), Counter(), Counter()
+    base_stock = Counter()
     for m in data["movements"]:
         n, k, q = m["line"], m["id"], m["used"]
         row = stock[n]
@@ -77,6 +77,7 @@ def audit(data):
         else:
             require(m["mat"] == target["mat"], "Unauthorized substitute")
             base[k] += q
+            base_stock[n] += q
     for k, r in demand.items():
         require(
             0 <= r["alt"] <= r["left"] <= r["qty"]
@@ -89,7 +90,9 @@ def audit(data):
         require(abs(base[k] - r["held"]) < 1e-6, "Incorrect reserve")
     for n, r in stock.items():
         require(
-            r["remaining"] >= 0
+            r["scenario_remaining"] >= 0
+            and r["remaining"] >= 0
+            and abs(r["qty"] - base_stock[n] - r["remaining"]) < 1e-6
             and abs(r["qty"] - used[n] - r["scenario_remaining"]) < 1e-6,
             "Unbalanced stock",
         )
@@ -102,6 +105,8 @@ def audit(data):
 
 
 def simulate(frames, manifest, months):
+    from hermes.services.coverage import coverage
+
     available = set(frames[0].MES_PROGRAMA.str[:7])
     require(not months or set(months) <= available, "Period outside program")
     selected = sorted(set(months or available))

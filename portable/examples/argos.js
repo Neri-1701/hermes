@@ -58,6 +58,7 @@ function previewHermes(m, r) {
   assertHermes(Object.keys(r.hashes).filter(n=>n.startsWith("data/")).length === Object.keys(m.files).length, "Unexpected inputs");
   for (const n in m.files) assertHermes(m.files[n] === r.hashes[n], "Changed snapshot");
   const seen = new Set();
+  const release = new Set(r.movements.filter(x=>x.requires_pep_release).map(x=>x.item_id));
   return r.demand.map(d => {
     assertHermes(/^[a-f0-9]{64}$/.test(d.item_id) && !seen.has(d.item_id) &&
       d.activity_ids.length && d.um && [d.qty,d.full,d.left,d.alt].every(v => Number.isFinite(v) && v>=0) &&
@@ -65,7 +66,7 @@ function previewHermes(m, r) {
       (!d.block || !d.full), "Invalid line");
     seen.add(d.item_id);
     return {item:d.item_id,activities:d.activity_ids,sap:d.mat,unit:d.um,
-            simulated:d.full,shortage:d.left,pendingEngineering:d.alt,block:d.block};
+            simulated:d.full,requiresPepRelease:release.has(d.item_id),shortage:d.left,pendingEngineering:d.alt,block:d.block};
   });
 }
 
