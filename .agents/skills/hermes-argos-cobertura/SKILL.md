@@ -16,7 +16,7 @@ OUT=data/outputs/argos_<periodo>
 .venv/bin/python scripts/argos_workbook.py "$OUT" "Cobertura de materiales de la flota, <periodo>"
 ```
 
-`argos_quarter.py` escribe `demand.csv`, `lum.csv`, `movements.csv`, `stock.csv`, `excluidas.csv` y `tables.json`. `argos_workbook.py` arma `Hermes_Flota_T1_2027.xlsx` con fórmulas vivas en Resumen. Para otro trimestre cambia `months` y los meses LUM (`ENE27`, `FEB27`, `MAR27`) al inicio de `argos_quarter.py`. Si aparece un barco nuevo, agrégalo a `shipcto` y a `SHIPS`.
+`argos_quarter.py` escribe `demand.csv`, `lum.csv`, `movements.csv`, `stock.csv`, `excluidas.csv` y `tables.json`. `argos_workbook.py` arma `Hermes_Flota_T1_2027.xlsx` con fórmulas vivas en Resumen. Para otro periodo utiliza la distribucion portatil y su opcion --month. Los formatos historicos son exclusivos del trimestre de referencia.
 
 ## Verificar antes de reportar
 

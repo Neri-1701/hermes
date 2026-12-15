@@ -1,0 +1,59 @@
+{
+  "01": [
+    "ID_REG",
+    "MES_PROGRAMA",
+    "ESTATUS_A_BORDO",
+    "ESTATUS_SI",
+    "FUERA_DE_PROGRAMA",
+    "PTE_FOLIO",
+    "SOLICITUD_SI",
+    "TIPO",
+    "EMBARCACION",
+    "TAXONOMIA",
+    "LUM",
+    "SOLICITADO_A_COMPRA"
+  ],
+  "02": [
+    "_SI",
+    "_FOLIO_N"
+  ],
+  "03": [
+    "_FOLIO_N",
+    "TIPO DE MAT.",
+    "MES HIMS",
+    "_CTO",
+    "_HIMS_N",
+    "_UDC_N",
+    "_MAT",
+    "UM",
+    "ESTATUS",
+    "ORD. CPRA.",
+    "CANT. REQ.",
+    "DESCRIPCIÓN SAP",
+    "PARTIDA"
+  ],
+  "04": [
+    "_FOLIO_N",
+    "DATA_DESCRIPCIONMATERIAL",
+    "DATA_ESTATUSBPM",
+    "DATA_CANTIDAD",
+    "_CTO",
+    "DATA_CODIGOTEMP",
+    "DATA_PALABRACLAVE",
+    "DATA_UNIDADMATERIAL",
+    "_MAT",
+    "DATA_PARTIDA",
+    "DATA_NODOCUMENTO",
+    "DATA_NOREVISION"
+  ],
+  "05": [
+    "_MAT",
+    "UNIDAD MEDIDA BASE",
+    "LIBRE UTILIZACIÓN",
+    "ALMACÉN",
+    "ELEMENTO PEP",
+    "LOTE",
+    "TEXTO BREVE DE MATERIAL",
+    "VALOR LIBRE UTIL."
+  ]
+}

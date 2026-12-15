@@ -8,7 +8,7 @@ from typing import Any
 
 
 class MaterialFamily(str, Enum):
-    """Material families recognized by Hermes 0.4.0."""
+    """Material families recognized by Hermes."""
 
     STUDS = "ESPARRAGOS"
     GASKETS = "EMPAQUES"
@@ -83,7 +83,7 @@ class ParsedMaterial:
     evidence_spans: tuple[EvidenceSpan, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
-        """Return the minimum row output defined for Hermes 0.4.0."""
+        """Return the minimum row output defined for Hermes."""
         return {
             "source_row": self.source_row,
             "raw_description": self.raw_description,
